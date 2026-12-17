@@ -1,168 +1,392 @@
-# TalentHire: AI-Powered Talent Acquisition & Recommendation System
-
-TalentHire is a recruitment platform that matches candidates and jobs on meaning rather than keywords. It uses NLP, semantic search and hybrid recommendation to screen resumes, rank candidates, suggest jobs and point out skill gaps, with an explanation behind every match score.
+# TalentHire – AI-Powered Talent Acquisition & Recommendation System
 
 **Team Execute**
 
-> **Status:** Phase 2 (data pipeline + backend foundation). Model training, dashboards and cloud deployment come in Phases 3 to 5 and are listed in the roadmap below.
+TalentHire is an AI-powered recruitment platform designed to streamline the hiring process by transforming resumes and job descriptions into structured, actionable recruitment data.
 
+It combines hybrid resume parsing, AI-assisted job description creation, job description parsing, semantic matching and candidate evaluation to help recruiters identify relevant candidates more efficiently.
 
+The platform aims to move beyond traditional keyword-based recruitment by understanding candidate skills, experience, qualifications and project relevance, while providing explainable recommendations.
 
-## Problem
+> **Current Status:** Resume Parser, AI JD Creator and JD Parser completed. Resume-to-JD matching is the next major development milestone.
 
-Recruiters get hundreds of resumes per opening and usually screen them by hand or with keyword filters. Keyword filters miss good candidates who word a skill differently ("ML" vs "Machine Learning") and reward resumes stuffed with the right terms. Candidates, on the other hand, scroll through job boards without knowing which roles fit them or what to learn next.
+---
 
-TalentHire aims to understand resumes and job descriptions semantically and to explain its rankings.
+## Key Features
 
-## What is covered up to Phase 2
+### 1. Hybrid Resume Parser – Completed
 
-**Phase 1: Planning**
-- Requirement analysis and scope definition
-- Dataset collection (public resume and job posting data)
-- System architecture and module split across the team
+Extracts structured candidate information from unstructured resumes using a combination of rule-based processing and LLM-based extraction.
 
-**Phase 2: Data and backend foundation**
-- Resume extraction pipeline (PDF/DOCX to structured records)
-- Data cleaning and deduplication
-- Skill standardization (mapping variants to one canonical skill name)
-- Dataset processing and ETL
-- Backend setup: FastAPI app, MongoDB connection, JWT authentication, user roles (candidate / recruiter), job APIs, application tracking and recruiter APIs
+**Processing pipeline:**
 
-## Architecture
+1. Document ingestion – Supports PDF, DOCX and TXT.
+2. Text cleaning – Normalizes formatting, whitespace and encoding.
+3. Rule-based extraction – Identifies contact information, URLs and resume sections.
+4. Data redaction – Masks personal identifiers before external LLM processing.
+5. LLM extraction – Extracts contextual information using Groq.
+6. Schema validation – Validates extracted data using Pydantic.
+7. Grounding and verification – Checks extracted information against the original resume content sent to the LLM.
+8. Data merging – Combines rule-based and LLM-generated results into a structured candidate profile.
 
+**Extracted information:**
+- Personal and contact information
+- Technical and non-technical skills
+- Education
+- Work experience
+- Projects
+- Certifications
+- Achievements
+
+The output is a structured candidate profile that can be stored and used by downstream recruitment modules.
+
+### 2. AI Job Description Creator – Completed
+
+Allows recruiters to create structured and professional job descriptions using AI.
+
+The recruiter provides essential job information through a form, and the system generates a complete, readable job description.
+
+**Input fields include:**
+- Job title
+- Department
+- Required skills
+- Preferred skills
+- Educational qualifications
+- Experience requirements
+- Additional job-specific requirements
+
+**Workflow:**
+
+Recruiter Input → Form Validation → Structured JD Creation → AI-Generated Description → Recruiter Review → Approval
+
+The generated description can be reviewed and edited before publication.
+
+### 3. Job Description Parser – Completed
+
+Allows recruiters to convert existing job descriptions into structured job requirements.
+
+Instead of manually filling out every field, recruiters can paste an existing job description.
+
+**Workflow:**
+
+Paste Existing JD → AI Parsing → Structured Field Extraction → Recruiter Review → Edit → Approval
+
+The parser identifies information such as:
+- Job title
+- Department
+- Required skills
+- Preferred skills
+- Educational qualifications
+- Experience requirements
+- Responsibilities
+- Additional requirements
+
+Both the JD Creator and JD Parser produce a common structured job description format, ensuring consistency across the platform.
+
+### 4. Resume-to-JD Matching Engine – Upcoming
+
+This module will compare structured candidate profiles against approved job descriptions.
+
+Planned capabilities:
+
+- Skill normalization and alias matching.
+- Required versus preferred skill comparison.
+- Experience and qualification matching.
+- Project relevance analysis.
+- Semantic similarity using embeddings.
+- Explainable matching scores.
+- Identification of missing or partially matched requirements.
+
+The goal is to identify relevant candidates based on actual qualifications and evidence rather than exact keyword overlap.
+
+### 5. Multi-Agent Candidate Evaluation – Planned
+
+A staged evaluation framework is planned to enable deeper candidate assessment.
+
+**Stage 1 – Initial Screening**
+
+Every parsed resume undergoes:
+- Rule-based requirement matching.
+- One AI screening agent.
+- Initial candidate compatibility scoring.
+
+Candidates scoring above the configurable 60% threshold proceed to the next evaluation stage.
+
+**Stage 2 – Three-Agent Evaluation**
+
+Candidates passing the initial screening undergo deeper evaluation.
+
+| Agent | Responsibility |
+|---|---|
+| Candidate Advocate | Identifies strengths and supporting evidence |
+| Critical Reviewer | Identifies skill gaps and missing evidence |
+| Judge | Reviews both arguments and produces a structured evaluation |
+
+The final evaluation will include:
+- Candidate score
+- Relevant skills and experience
+- Strengths
+- Missing requirements
+- Supporting evidence
+- Review recommendations
+
+AI-generated scores are intended to support recruiter decisions, not independently determine hiring or rejection.
+
+### 6. Recruitment Automation – Planned
+
+Future development will extend TalentHire into an end-to-end recruitment workflow platform.
+
+Planned capabilities:
+
+- Candidate application tracking.
+- Recruiter review and approval.
+- Interview scheduling.
+- Google Calendar integration.
+- Google Meet interview creation.
+- Gmail notifications.
+- Interview reminders and status updates.
+- Candidate and recruiter dashboards.
+
+---
+
+## System Architecture
+
+```text
+             CANDIDATE / RECRUITER
+                      |
+                      v
+              FastAPI Backend
+                      |
+          +-----------+-----------+
+          |                       |
+          v                       v
+    RESUME PROCESSING        JOB DESCRIPTION
+          |                       |
+          v                       v
+     Document Loader          JD Creator
+          |                       |
+          v                       |
+     Text Cleaning                 |
+          |                       |
+          v                       v
+    Rule-Based Extraction    JD Parser
+          |                       |
+          v                       v
+      Data Redaction       Structured JD
+          |                       |
+          v                       |
+      Groq LLM Extraction          |
+          |                       |
+          v                       |
+    Pydantic Validation           |
+          |                       |
+          v                       |
+       Grounding                  |
+          |                       |
+          v                       |
+    Structured Resume            |
+          |                       |
+          +-----------+-----------+
+                      |
+                      v
+             APPROVED JOB DATA
+                      |
+                      v
+             RESUME-JD MATCHING
+                 (Upcoming)
+                      |
+                      v
+             INITIAL SCREENING
+                 (Planned)
+                      |
+               Score > 60%
+                      |
+                      v
+            THREE-AGENT EVALUATION
+                 (Planned)
+                      |
+                      v
+               HR REVIEW
+                      |
+                      v
+           INTERVIEW AUTOMATION
+                 (Planned)
+                      |
+                      v
+          GMAIL / GOOGLE CALENDAR
 ```
-Resumes / Job Postings
-        |
-        v
- Extraction + Cleaning + Skill Standardization   (Data layer)
-        |
-        v
- MongoDB  <----->  FastAPI backend (JWT, roles)  (Application layer)
-        |
-        v
- [Phase 3+] Embeddings, FAISS, ML models         (Intelligence layer)
-        |
-        v
- [Phase 4+] React dashboards                     (Presentation layer)
-```
+
+### Architectural Approach
+
+TalentHire follows a modular architecture:
+
+- **Data Processing Layer:** Resume ingestion, cleaning, extraction and structured data generation.
+- **JD Management Layer:** AI-assisted job description creation and parsing.
+- **Intelligence Layer:** Candidate matching, semantic search and multi-agent evaluation.
+- **Application Layer:** APIs, authentication, job management and application workflows.
+- **Presentation Layer:** Candidate and recruiter dashboards.
+- **Integration Layer:** Email, calendar and interview automation.
+
+---
 
 ## Tech Stack
 
-| Area | Tools |
+| Area | Technologies |
 |---|---|
-| Language | Python, JavaScript |
-| Data processing | Pandas, SQL, PySpark |
-| Backend | FastAPI, MongoDB, JWT |
-| ML / NLP (upcoming) | Scikit-learn, Sentence Transformers, FAISS, NumPy |
-| Frontend (upcoming) | React.js, HTML, CSS, Recharts |
-| Cloud / DevOps (upcoming) | Docker, AWS (EC2, S3, Lambda, IAM, CloudWatch), Pytest |
+| Programming Languages | Python, JavaScript |
+| Data Processing | Pandas, SQL, PySpark |
+| Resume Processing | PyMuPDF, python-docx, Regex |
+| LLM Integration | Groq API |
+| Data Validation | Pydantic |
+| Backend | FastAPI |
+| Database | MongoDB |
+| Authentication | JWT |
+| ML / NLP | Scikit-learn, Sentence Transformers, FAISS |
+| Frontend | React.js, HTML, CSS |
+| Visualization | Recharts |
+| Cloud & Deployment | AWS, Docker |
+| Testing | Pytest |
+
+*Technologies marked for upcoming modules are part of the planned stack and may not yet be integrated.*
+
+---
 
 ## Project Structure
 
-Suggested layout. Adjust folder names to match the repository.
-
-```
+```text
 talenthire/
+│
 ├── backend/
 │   ├── app/
 │   │   ├── main.py
-│   │   ├── auth/            # JWT, password hashing, roles
-│   │   ├── routes/          # jobs, applications, recruiters
-│   │   ├── models/          # MongoDB schemas
-│   │   └── core/            # config, database connection
+│   │   ├── auth/
+│   │   ├── routes/
+│   │   ├── models/
+│   │   └── core/
+│   │
 │   └── requirements.txt
+│
+├── resume_parser/
+│   ├── loader.py
+│   ├── cleaner.py
+│   ├── rules.py
+│   ├── redact.py
+│   ├── llm_extractor.py
+│   ├── schemas.py
+│   ├── validate.py
+│   └── parse_resume.py
+│
+├── jd_management/
+│
+├── matching/                  
+│   ├── skill_normalizer.py
+│   ├── matcher.py
+│   └── scoring.py
+│
+├── agents/                   
+│   ├── screening_agent.py
+│   ├── advocate.py
+│   ├── critic.py
+│   ├── judge.py
+│   └── orchestrator.py
+│
 ├── data/
-│   ├── raw/                 # original resumes and job postings
-│   ├── processed/           # cleaned, standardized data
-│   └── skills/              # canonical skill vocabulary
-├── pipeline/
-│   ├── extract.py           # resume parsing
-│   ├── clean.py             # cleaning and deduplication
-│   ├── standardize_skills.py
-│   └── etl.py
-├── ml/                      # Phase 3: models, embeddings, search
-├── frontend/                # Phase 4: React app
+│   ├── raw/
+│   ├── processed/
+│   └── skills/
+│
+├── frontend/                  
+│
 ├── tests/
-└── README.md
+│
+├── README.md
+└── requirements.txt
 ```
 
-## Getting Started
 
-### Prerequisites
+---
 
-- Python 3.10 or newer
-- MongoDB (local install or a hosted cluster)
-- Git
 
-### Setup
+### Installation
 
 ```bash
-# 1. Clone the repository
-git clone <repository-url>
+# Clone the repository
+git clone https://github.com/saklaniabhimanyu/talent-hire
+
 cd talenthire
 
-# 2. Create and activate a virtual environment
+# Create a virtual environment
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
 
-# 3. Install backend dependencies
-pip install -r backend/requirements.txt
+# Activate environment (Windows)
+venv\Scripts\activate
+
+# Activate environment (Linux/macOS)
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
-### Environment variables
-
-Create a `.env` file inside `backend/`:
 
 ```
-MONGODB_URI=mongodb://localhost:27017
-DATABASE_NAME=talenthire
-JWT_SECRET_KEY=change-this-to-a-long-random-string
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-```
 
-Never commit the `.env` file.
 
-### Run the backend
+### Run the Backend
 
 ```bash
-cd backend
 uvicorn app.main:app --reload
 ```
 
-The API runs at `http://localhost:8000`. Interactive docs are at `http://localhost:8000/docs`.
+API endpoint:
 
-## Data Pipeline
-
-1. **Extract.** Read resumes (PDF/DOCX) and pull out text, then split into sections such as skills, education and experience.
-2. **Clean.** Remove duplicates, fix encoding issues, normalize whitespace and handle missing fields.
-3. **Standardize skills.** Map spelling and naming variants to a canonical skill (for example "ML", "machine-learning" and "Machine Learning" all become `machine learning`).
-4. **Process and load.** Run ETL with Pandas, SQL and PySpark (for larger volumes) and store the structured output for the backend and the ML modules.
-
-Run the pipeline:
-
-```bash
-python pipeline/etl.py --input data/raw --output data/processed
+```text
+http://localhost:8000
 ```
 
-## Backend API
+Interactive API documentation:
 
-Authentication uses JWT. Users have one of two roles: **candidate** or **recruiter**, and endpoints are protected by role.
+```text
+http://localhost:8000/docs
+```
 
-| Area | What it does |
-|---|---|
-| Auth | Register, log in, issue and verify JWT tokens |
-| Jobs | Recruiters create, update and close job postings. Anyone logged in can browse them |
-| Applications | Candidates apply to jobs and track status. Recruiters review applicants |
-| Recruiter | Recruiter profile and posted-job management |
+*Adjust the import path according to the actual backend package structure.*
 
-## Team
+---
 
-| Member | Role | Module |
+## Development Roadmap
+
+| Phase | Scope | Status |
 |---|---|---|
-| Abhimanyu Saklani | AI/ML Engineer | Candidate classification, job compatibility prediction, candidate ranking |
-| Abhinav Sharadchandra Paste | Backend Developer | Authentication, JWT, roles, job APIs, application tracking, recruiter APIs |
-| Neelanshu Ranjan | Data Engineer | Resume extraction pipeline, data cleaning, skill standardization, ETL |
-| Nikhil Sah | AI/ML Engineer | Semantic search, job recommendations, skill-gap analysis, explainable scores |
-| Monish | Cloud & Integration Engineer | Docker, AWS deployment, S3, API integration, testing, monitoring |
-| Samim Kausar | Frontend Developer | Candidate and recruiter dashboards, job portal, resume upload, analytics |
+| Phase 1 | Requirement analysis, planning and architecture | Completed |
+| Phase 2 | Data collection, cleaning and backend foundation | In progress |
+| Phase 3 | Hybrid resume parser | Completed |
+| Phase 4 | AI JD Creator and JD Parser | Completed |
+| Phase 5 | Resume-to-JD matching and candidate ranking | Upcoming |
+| Phase 6 | AI screening and three-agent evaluation | Planned |
+| Phase 7 | React dashboards and recruitment workflows | Planned |
+| Phase 8 | Interview automation and email integration | Planned |
+| Phase 9 | AWS deployment, testing and scaling | Planned |
+
+---
+
+## Team Execute
+
+| Member | Role | Responsibilities |
+|---|---|---|
+| Abhimanyu Saklani | AI/ML Engineer | Resume parsing, candidate classification, compatibility prediction and ranking |
+| Abhinav Sharadchandra Paste | Backend Developer | Authentication, JWT, roles, job APIs, application tracking and recruiter APIs |
+| Neelanshu Ranjan | Data Engineer | Resume extraction, data cleaning, skill standardization and ETL |
+| Nikhil Sah | AI/ML Engineer | Semantic search, job recommendations, skill-gap analysis and explainable scoring |
+| Monish | Cloud & Integration Engineer | Docker, AWS deployment, S3, API integration, testing and monitoring |
+| Samim Kausar | Frontend Developer | Candidate and recruiter dashboards, job portal, resume upload and analytics |
+
+---
+
+## Project Vision
+
+TalentHire aims to build a recruitment ecosystem that connects candidates and opportunities through intelligent data processing and explainable AI.
+
+By combining hybrid resume parsing, AI-assisted job description management, semantic matching and multi-agent evaluation, the platform aims to make recruitment more efficient, consistent and evidence-driven.
+
+**Team Execute – Building smarter recruitment through AI.**
